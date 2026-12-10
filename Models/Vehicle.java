@@ -1,10 +1,10 @@
 package Models;
+
 public class Vehicle {
     private String name;
     private String id;
     private String state;
     private String currentLocation;
-
 
     public Vehicle(String name, String id, String state, String currentLocation) {
         this.name = name;
@@ -14,26 +14,26 @@ public class Vehicle {
     }
 
     public String getName() {
-        return name;
+        return this.name;
     }
 
     public String getId() {
-        return id;
+        return this.id;
     }
 
     public String getState() {
-        return state;
+        return this.state;
     }
 
     public String getCurrentLocation() {
-        return currentLocation;
+        return this.currentLocation;
     }
 
     public void setName(String name) {
         this.name = name;
     }
 
-      public void setID(String id) {
+    public void setID(String id) {
         this.id = id;
     }
 
