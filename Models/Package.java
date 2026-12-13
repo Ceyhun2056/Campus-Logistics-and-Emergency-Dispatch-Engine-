@@ -3,7 +3,7 @@ package Models;
 public class Package {
     private String name;
     private String id;
-    private String destination;
+    private Integer destination;
 
     public String getName() {
         return this.name;
@@ -13,7 +13,7 @@ public class Package {
         return this.id;
     }
 
-    public String getDestination() {
+    public Integer getDestination() {
         return this.destination;
     }
 
@@ -25,11 +25,11 @@ public class Package {
         this.id = id;
     }
 
-    public void setDestination(String destination) {
+    public void setDestination(Integer destination) {
         this.destination = destination;
     }
 
-    public Package(String name, String id, String destination) {
+    public Package(String name, String id, Integer destination) {
         this.name = name;
         this.id = id;
         this.destination = destination;

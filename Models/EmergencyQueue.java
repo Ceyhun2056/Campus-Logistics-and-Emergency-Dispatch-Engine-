@@ -1,29 +1,31 @@
 package Models;
 
+import Models.Repository.GlobalData;
+
 public class EmergencyQueue {
     private EmergencyRequest[] heap;
     private int size;
 
     public static class EmergencyRequest {
         private String id;
-        private String destination;
+        private Package packageData;
         private int urgency;
         private int arrivalSequence;
         private String state; //pending or assigned or completed or cancelled
         private String assignedVehicleId;
 
-        public EmergencyRequest(String id, String destination, int urgency, int arrivalSequence) {
+        public EmergencyRequest(String id, Package packageData, int urgency, int arrivalSequence) {
             if (id == null || id.trim().isEmpty()) {
                 throw new IllegalArgumentException("Request ID cannot be empty.");
             }
-            if (destination == null || destination.trim().isEmpty()) {
-                throw new IllegalArgumentException("Destination cannot be empty.");
+            if (packageData == null) {
+                throw new IllegalArgumentException("An emergency request must reference a package.");
             }
             if (urgency < 1 || urgency > 5) {
                 throw new IllegalArgumentException("Urgency must be between 1 and 5.");
             }
             this.id = id;
-            this.destination = destination;
+            this.packageData = packageData;
             this.urgency = urgency;
             this.arrivalSequence = arrivalSequence;
             this.state = "pending";
@@ -33,8 +35,12 @@ public class EmergencyQueue {
             return id;
         }
 
-        public String getDestination() {
-            return destination;
+        public Package getPackageData() {
+            return packageData;
+        }
+
+        public Integer getDestination() {
+            return packageData.getDestination();
         }
 
         public int getUrgency() {
@@ -69,7 +75,7 @@ public class EmergencyQueue {
             );
         }
 
-        //Pending request to a vehicle
+        //Assign a request to a vehicle
         public void assign(String vehicleId) {
             if (vehicleId == null || vehicleId.trim().isEmpty()) {
                 throw new IllegalArgumentException("Vehicle ID cannot be empty.");
@@ -89,9 +95,9 @@ public class EmergencyQueue {
         size = 0;
     }
 
-    /** Operations for our custom binary heap */
+    /** Binary heap operations */
 
-    //Check whether the heap is empty
+    //Check if the heap is empty
     public boolean isEmpty() {
         return size == 0;
     }
@@ -100,7 +106,7 @@ public class EmergencyQueue {
         return size;
     }
 
-    //Inspect an entry without removing it; array order is not priority order
+    //Get a request by array index without removing it
     public EmergencyRequest getAt(int index) {
         if (index < 0 || index >= size) {
             throw new IllegalArgumentException("Invalid heap index.");
@@ -108,7 +114,7 @@ public class EmergencyQueue {
         return heap[index];
     }
 
-    //Higher urgency comes first; equal urgency uses earlier arrival
+    //Higher urgency first, then earlier arrival
     public boolean hasHigherPriority(EmergencyRequest first, EmergencyRequest second) {
         if (first.getUrgency() > second.getUrgency()) {
             return true;
@@ -119,14 +125,14 @@ public class EmergencyQueue {
         return false;
     }
 
-    //Exchange two requests in the heap
+    //Swap two requests
     private void swap(int first, int second) {
         EmergencyRequest temporary = heap[first];
         heap[first] = heap[second];
         heap[second] = temporary;
     }
 
-    //Heapify, moveup a request until it is in the correct position
+    //Heapify up, move a request up
     private void moveUp(int index) {
         while (index > 0) {
             int parent = (index - 1) / 2;
@@ -138,7 +144,7 @@ public class EmergencyQueue {
         }
     }
 
-    //Heapify, movedown a request until it is in the correct position
+    //Heapify down, move a request down
     private void moveDown(int index) {
         while (true) {
             int left = 2 * index + 1;
@@ -159,7 +165,7 @@ public class EmergencyQueue {
         }
     }
 
-    //Search for a pending request by ID
+    //Find a request by ID
     public EmergencyRequest searchById(String id) {
         for (int i = 0; i < size; i++) {
             if (heap[i].getId().equals(id)) {
@@ -169,19 +175,25 @@ public class EmergencyQueue {
         return null;
     }
 
-    //Insert a pending request and restore heap order
+    public boolean isPackageRequested(String packageId) {
+        for (int i = 0; i < size; i++) {
+            if (heap[i].getPackageData().getId().equals(packageId)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    //Add a pending request to the heap
     public void enqueue(EmergencyRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("Request cannot be null.");
-        }
-        if (!"pending".equals(request.getState())) {
-            throw new IllegalArgumentException("Only pending requests can enter the heap.");
         }
         if (searchById(request.getId()) != null) {
             throw new IllegalArgumentException("Duplicate request ID: " + request.getId());
         }
 
-        //Create a larger array when the current array is full
+        //Double the array size when full
         if (size == heap.length) {
             EmergencyRequest[] larger = new EmergencyRequest[heap.length * 2];
             for (int i = 0; i < size; i++) {
@@ -194,7 +206,7 @@ public class EmergencyQueue {
         moveUp(size - 1);
     }
 
-    //Inspect the highest-priority request without removing it
+    //Get the first request without removing it
     public EmergencyRequest peek() {
         if (isEmpty()) {
             return null;
@@ -202,7 +214,7 @@ public class EmergencyQueue {
         return heap[0];
     }
 
-    //Remove and return the highest-priority request
+    //Remove and return the first request
     public EmergencyRequest dequeue() {
         if (isEmpty()) {
             return null;
@@ -210,7 +222,7 @@ public class EmergencyQueue {
         return removeAt(0);
     }
 
-    //Replace a removed entry with the last entry and restore heap order
+    //Replace with the last request, then fix heap order
     private EmergencyRequest removeAt(int index) {
         EmergencyRequest request = heap[index];
         size--;
@@ -228,7 +240,7 @@ public class EmergencyQueue {
         return request;
     }
 
-    //Remove a selected request while keeping the heap valid
+    //Remove a request by ID
     public EmergencyRequest removeById(String id) {
         for (int i = 0; i < size; i++) {
             if (heap[i].getId().equals(id)) {
@@ -252,21 +264,62 @@ public class EmergencyQueue {
         return true;
     }
 
-    //Display pending requests in heap array order, not dispatch order
-    public void display() {
-        if (isEmpty()) {
-            System.out.println("No pending emergency requests.");
-            return;
+    // Prints requests in priority order (higher urgency first, then earlier arrival).
+    // Works on a sorted copy, so the heap itself is not changed.
+    public void printQueue() {
+        EmergencyRequest[] ordered = java.util.Arrays.copyOf(heap, size);
+        java.util.Arrays.sort(ordered, (a, b) ->
+                hasHigherPriority(a, b) ? -1 : hasHigherPriority(b, a) ? 1 : 0);
+
+        java.util.List<String> lines = new java.util.ArrayList<>(); // null means "divider"
+
+        for (int i = 0; i < ordered.length; i++) {
+            EmergencyRequest request = ordered[i];
+            Package item = request.getPackageData();
+            String vehicleId = request.getAssignedVehicleId();
+
+            String vehicle = "— not assigned";
+            if (vehicleId != null) {
+                var found = GlobalData.vehicleLinkedList.searchById(vehicleId);
+                String name = found == null ? "(unknown vehicle)" : found.getName();
+                vehicle = "[" + vehicleId + "] " + name;
+            }
+
+            if (i > 0) {
+                lines.add(null);
+            }
+            int urgency = request.getUrgency();
+            lines.add("▶ Priority " + (i + 1));
+            lines.add("  Package : [" + item.getId() + "] " + item.getName());
+            lines.add("  Request : [" + request.getId() + "]");
+            lines.add("  Urgency : " + "★".repeat(urgency) + "☆".repeat(5 - urgency));
+            lines.add("  Vehicle : " + vehicle);
+            lines.add("  Arrival : " + request.getArrivalSequence());
+            lines.add("  State   : " + request.getState());
         }
-        for (int i = 0; i < size; i++) {
-            EmergencyRequest request = heap[i];
-            System.out.println(
-                "Request ID: " + request.getId()
-                + ", Destination: " + request.getDestination()
-                + ", Urgency: " + request.getUrgency()
-                + ", Arrival: " + request.getArrivalSequence()
-                + ", State: " + request.getState()
-            );
+
+        if (lines.isEmpty()) {
+            lines.add("(queue is empty)");
         }
+
+        String title = "═[ EMERGENCY QUEUE ]";
+        int width = title.length() + 1;
+        for (String line : lines) {
+            if (line != null) {
+                width = Math.max(width, line.length() + 4);
+            }
+        }
+
+        java.io.PrintStream out = new java.io.PrintStream(
+                System.out, true, java.nio.charset.StandardCharsets.UTF_8);
+        out.println("╔" + title + "═".repeat(width - title.length()) + "╗");
+        for (String line : lines) {
+            if (line == null) {
+                out.println("╟" + "─".repeat(width) + "╢");
+            } else {
+                out.println("║  " + line + " ".repeat(width - 2 - line.length()) + "║");
+            }
+        }
+        out.println("╚" + "═".repeat(width) + "╝");
     }
 }

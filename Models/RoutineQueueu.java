@@ -1,5 +1,12 @@
 package Models;
 
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import Models.Repository.GlobalData;
+
 public class RoutineQueueu {
     private Node front;
     private Node rear;
@@ -36,7 +43,7 @@ public class RoutineQueueu {
             return packageData;
         }
 
-        public String getDestination() {
+        public Integer getDestination() {
             return packageData.getDestination();
         }
 
@@ -106,6 +113,32 @@ public class RoutineQueueu {
         return front == null;
     }
 
+    public boolean isPackageRequested(String packageId) {
+        Node current = front;
+
+        while (current != null) {
+            if (current.data.getPackageData().getId().equals(packageId)) {
+                return true;
+            }
+            current = current.next;
+        }
+
+        return false;
+    }
+
+    public RoutineRequest searchNextPendingRequest() {
+        Node current = front;
+
+        while (current != null) {
+            if (current.data.getState().equals("pending")) {
+                return current.data;
+            }
+            current = current.next;
+        }
+
+        return null;
+    }
+
     //Search for a pending request by ID
     public RoutineRequest searchById(String id) {
         Node current = front;
@@ -124,12 +157,6 @@ public class RoutineQueueu {
     public void enqueue(RoutineRequest request) {
         if (request == null) {
             throw new IllegalArgumentException("Request cannot be null.");
-        }
-
-        if (!"pending".equals(request.getState())) {
-            throw new IllegalArgumentException(
-                "Only pending requests can enter the queue."
-            );
         }
 
         if (searchById(request.getId()) != null) {
@@ -217,28 +244,53 @@ public class RoutineQueueu {
         return true;
     }
 
-    //Display pending requests in arrival order
-    public void display() {
-        if (isEmpty()) {
-            System.out.println("No pending routine requests.");
-            return;
-        }
+    public void printQueue() {
+        List<String> lines = new ArrayList<>(); // null means "draw a divider"
+        int position = 1;
 
-        Node current = front;
-
-        while (current != null) {
+        for (Node current = front; current != null; current = current.next) {
             RoutineRequest request = current.data;
 
-            System.out.println(
-                "Request ID: " + request.getId()
-                + ", Package ID: " + request.getPackageData().getId()
-                + ", Destination: " + request.getDestination()
-                + ", Arrival: " + request.getArrivalSequence()
-                + ", State: " + request.getState()
-            );
+            String vehicle = "— not assigned";
+            if (request.assignedVehicleId != null) {
+                var found = GlobalData.vehicleLinkedList.searchById(request.assignedVehicleId);
+                String name = found == null ? "(unknown vehicle)" : found.getName();
+                vehicle = "[" + request.assignedVehicleId + "] " + name;
+            }
 
-            current = current.next;
+            if (position > 1) {
+                lines.add(null);
+            }
+            lines.add("▶ Position " + position++);
+            lines.add("  Package : [" + request.packageData.getId() + "] "
+                    + request.packageData.getName());
+            lines.add("  Request : [" + request.id + "]");
+            lines.add("  Vehicle : " + vehicle);
+            lines.add("  Arrival : " + request.arrivalSequence);
+            lines.add("  State   : " + request.state);
         }
 
-}
+        if (lines.isEmpty()) {
+            lines.add("(queue is empty)");
+        }
+
+        String title = "═[ ROUTINE QUEUE ]";
+        int width = title.length() + 1;
+        for (String line : lines) {
+            if (line != null) {
+                width = Math.max(width, line.length() + 4);
+            }
+        }
+
+        PrintStream out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+        out.println("╔" + title + "═".repeat(width - title.length()) + "╗");
+        for (String line : lines) {
+            if (line == null) {
+                out.println("╟" + "─".repeat(width) + "╢");
+            } else {
+                out.println("║  " + line + " ".repeat(width - 2 - line.length()) + "║");
+            }
+        }
+        out.println("╚" + "═".repeat(width) + "╝");
+    }
 }

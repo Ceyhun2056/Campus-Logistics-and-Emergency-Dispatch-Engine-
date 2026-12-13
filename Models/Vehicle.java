@@ -4,9 +4,9 @@ public class Vehicle {
     private String name;
     private String id;
     private String state;
-    private String currentLocation;
+    private Integer currentLocation;
 
-    public Vehicle(String name, String id, String state, String currentLocation) {
+    public Vehicle(String name, String id, String state, Integer currentLocation) {
         this.name = name;
         this.id = id;
         setState(state);
@@ -25,7 +25,7 @@ public class Vehicle {
         return this.state;
     }
 
-    public String getCurrentLocation() {
+    public Integer getCurrentLocation() {
         return this.currentLocation;
     }
 
@@ -38,7 +38,7 @@ public class Vehicle {
     }
 
     public void setState(String state) {
-        if ("available".equals(state) || "busy".equals(state)) {
+        if ("available".equals(state.toLowerCase()) || "busy".equals(state.toLowerCase())) {
             this.state = state;
         } else {
             throw new IllegalArgumentException(
@@ -47,7 +47,7 @@ public class Vehicle {
         }
     }
 
-    public void setCurrentLocation(String currentLocation) {
+    public void setCurrentLocation(Integer currentLocation) {
         this.currentLocation = currentLocation;
     }
 }

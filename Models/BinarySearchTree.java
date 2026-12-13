@@ -1,42 +1,43 @@
 package Models;
 
-class Node {
-    private Node left;
-    private Node right;
-    private Package packageData;
-
-    public Node(Package packageData) {
-        this.packageData = packageData;
-        this.left = null;
-        this.right = null;
-    }
-
-    public Package getPackageData() {
-        return this.packageData;
-    }
-
-    public Node getLeft() {
-        return this.left;
-    }
-
-    public Node getRight() {
-        return this.right;
-    }
-
-    public void setPackageData(Package packageData) {
-        this.packageData = packageData;
-    }
-
-    public void setLeft(Node left) {
-        this.left = left;
-    }
-
-    public void setRight(Node right) {
-        this.right = right;
-    }
-}
 
 public class BinarySearchTree {
+    public class Node {
+        private Node left;
+        private Node right;
+        private Package packageData;
+
+        public Node(Package packageData) {
+            this.packageData = packageData;
+            this.left = null;
+            this.right = null;
+        }
+
+        public Package getPackageData() {
+            return this.packageData;
+        }
+
+        public Node getLeft() {
+            return this.left;
+        }
+
+        public Node getRight() {
+            return this.right;
+        }
+
+        public void setPackageData(Package packageData) {
+            this.packageData = packageData;
+        }
+
+        public void setLeft(Node left) {
+            this.left = left;
+        }
+
+        public void setRight(Node right) {
+            this.right = right;
+        }
+    }
+
     private Node root;
 
     public BinarySearchTree() {
@@ -74,6 +75,22 @@ public class BinarySearchTree {
         return root;
     }
     
+    public void insertBalancedFromSortedList(Package[] sortedPackages) {
+        insertBalancedFromSortedList(sortedPackages, 0, sortedPackages.length - 1);
+    }
+
+    private void insertBalancedFromSortedList(Package[] sortedPackages, int low, int high) {
+        if (low > high) {
+            return;
+        }
+
+        int mid = low + (high - low) / 2;
+        insert(sortedPackages[mid]);
+
+        insertBalancedFromSortedList(sortedPackages, low, mid - 1);
+        insertBalancedFromSortedList(sortedPackages, mid + 1, high);
+    }
+
     //Deletion in BST
     public void delete(String id) {
         this.root = deleteRec(this.root, id);
@@ -115,20 +132,20 @@ public class BinarySearchTree {
         return node;
     }
 
-    //Search in BST
-    public boolean search(String id) {
+    // Search in BST
+    public Package search(String id) {
         return searchRec(root, id);
     }
 
-    private boolean searchRec(Node root, String id) {
+    private Package searchRec(Node root, String id) {
         if (root == null) {
-            return false;
+            return null;
         }
 
         int comparison = id.compareTo(root.getPackageData().getId());
 
         if (comparison == 0) {
-            return true;
+            return root.getPackageData();
         } else if (comparison < 0) {
             return searchRec(root.getLeft(), id);
         } else {

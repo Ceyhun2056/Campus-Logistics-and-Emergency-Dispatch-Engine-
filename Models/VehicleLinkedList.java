@@ -122,6 +122,20 @@ public class VehicleLinkedList {
         return false;
     }
 
+    public Vehicle getAvailable() {
+        Node current = head;
+
+        while (current != null) {
+            if (isAvailable(current.data.getId())) {
+                return current.data;
+            }
+
+            current = current.next;
+        }
+
+        return null;
+    }
+
     public void changeState(String id, String newState) {
         Vehicle vehicle = searchById(id);
 
