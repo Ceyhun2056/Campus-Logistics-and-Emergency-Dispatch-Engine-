@@ -19,15 +19,23 @@ public class Main {
         GlobalData.map.AddEdge(3, 4, 2); // D - E
 
         // Packages - Binary Search Tree
-        GlobalData.binarySearchTree.insertBalancedFromSortedList(new Package[] {
-            new Package("Package 1", "P1", 4),
-            new Package("Package 2", "P2", 2),
-            new Package("Package 3", "P3", 3),
-            new Package("Package 4", "P4", 5),
-            new Package("Package 5", "P5", 1),
-            new Package("Package 6", "P6", 2),
-            new Package("Package 7", "P7", 0),
-        });
+        // GlobalData.binarySearchTree.insertBalancedFromSortedList(new Package[] {
+        //     new Package("Package 1", "P1", 4),
+        //     new Package("Package 2", "P2", 2),
+        //     new Package("Package 3", "P3", 3),
+        //     new Package("Package 4", "P4", 5),
+        //     new Package("Package 5", "P5", 1),
+        //     new Package("Package 6", "P6", 2),
+        //     new Package("Package 7", "P7", 0),
+        // });
+
+        GlobalData.binarySearchTree.insert(new Package("Package 1", "P01", 4));
+        GlobalData.binarySearchTree.insert(new Package("Package 2", "P02", 2));
+        GlobalData.binarySearchTree.insert(new Package("Package 3", "P03", 3));
+        GlobalData.binarySearchTree.insert(new Package("Package 4", "P04", 5));
+        GlobalData.binarySearchTree.insert(new Package("Package 5", "P05", 1));
+        GlobalData.binarySearchTree.insert(new Package("Package 6", "P06", 2));
+        GlobalData.binarySearchTree.insert(new Package("Package 7", "P07", 0));
 
         // Vehicles - Linked List
         GlobalData.vehicleLinkedList.insert(new Vehicle("Vehicle 1", "V1", "available", 0));

@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.Scanner;
 
 import Models.RoutineQueueu.RoutineRequest;
+import Models.ServiceWindow;
+import Models.ServiceWindowScheduler;
 import Models.AuditLogger;
 import Models.Package;
 import Models.Vehicle;
@@ -101,26 +103,7 @@ public class Dispatcher {
 
     // 3 +
     private void DrawPackages() {
-        System.out.print
-        (
-            """
-                                  ╔════════╗
-                                  ║   P4   ║
-                                  ╚═══╦════╝
-                                      ║
-                       ╔══════════════╩══════════════╗
-                       ║                             ║
-                   ╔═══╩════╗                    ╔═══╩════╗
-                   ║   P2   ║                    ║   P6   ║
-                   ╚═══╦════╝                    ╚═══╦════╝
-                       ║                             ║
-                ╔══════╩══════╗               ╔══════╩══════╗
-                ║             ║               ║             ║
-            ╔═══╩════╗    ╔═══╩════╗      ╔═══╩════╗    ╔═══╩════╗
-            ║   P1   ║    ║   P3   ║      ║   P5   ║    ║   P7   ║
-            ╚════════╝    ╚════════╝      ╚════════╝    ╚════════╝
-            """
-        );
+        GlobalData.binarySearchTree.printTree();
     }
 
     // 4 +
@@ -352,7 +335,76 @@ public class Dispatcher {
     private void ShowAuditLogs() {
         AuditLogger.ShowAuditLogs();
     }
-    
+
+    // 10 +
+    private void PlanServiceWindows() {
+        System.out.print("[ Enter the vehicle ID for which you want to plan a service window ] ▶ ");
+        String vehicleId = scanner.nextLine().trim();
+        Vehicle vehicle = GlobalData.vehicleLinkedList.searchById(vehicleId);
+
+        if (vehicle == null) {
+            System.out.println("Vehicle with ID " + vehicleId + " not found.");
+            AuditLogger.Log("Service window planning failed: vehicle " + vehicleId + " not found", false);
+            return;
+        }
+
+        try {
+            System.out.print("[ Enter the number of service windows you want to plan ] ▶ ");
+            int numWindows = Integer.parseInt(scanner.nextLine().trim());
+
+            if (numWindows < 0) {
+                throw new IllegalArgumentException("Number of windows cannot be negative.");
+            }
+
+            ServiceWindow[] serviceWindows = new ServiceWindow[numWindows];
+
+            //Read each ID, start time, and end time for the service windows
+            for (int i = 0; i < serviceWindows.length; i++) {
+                try {
+                    System.out.print("[ Enter the ID for service window " + (i + 1) + " ] ▶ ");
+                    String id = scanner.nextLine().trim();
+
+                    System.out.print("[ Enter the start time for service window " + (i + 1) + " ] ▶ ");
+                    int startTime = Integer.parseInt(scanner.nextLine().trim());
+
+                    System.out.print("[ Enter the end time for service window " + (i + 1) + " ] ▶ ");
+                    int endTime = Integer.parseInt(scanner.nextLine().trim());
+
+                    //Checking for duplicate IDs
+                    for (int j = 0; j < i; j++) {
+                        if (serviceWindows[j].getId().equals(id)) {
+                            throw new IllegalArgumentException("Duplicate service window ID: " + id);
+                        }
+                    }
+                    serviceWindows[i] = new ServiceWindow(id, startTime, endTime);
+                } catch (IllegalArgumentException e) {
+                    System.out.println("Invalid window: " + e.getMessage());
+                    AuditLogger.Log("Invalid service window input: " + e.getMessage(), false);
+                    i--; // Retry this window
+                }
+            }
+
+            //Applying greedy algorithm 
+            ServiceWindowScheduler scheduler = new ServiceWindowScheduler(serviceWindows);
+            ServiceWindow[] selected = scheduler.selectServiceWindows();
+
+            // Display the selected service windows
+            System.out.println("Proposed service schedule for vehicle " + vehicle.getId() + ":");
+            
+            for (int i = 0; i < selected.length; i++) {
+                System.out.println(selected[i].getId() + ": "+ selected[i].getStartTime() + " - " + selected[i].getEndTime());
+            }
+
+            System.out.println("Selected " + selected.length + " of " + numWindows + " windows.");
+
+            //Record the result in the audit log
+            AuditLogger.Log("Service windows planned for " + vehicle.getId()+ ": selected " + selected.length + " of " + numWindows, true);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Cannot plan service windows: " + e.getMessage());
+            AuditLogger.Log("Service window planning failed: " + e.getMessage(), false);
+        }
+    }
+
     public void HandleUserCommand(String ch) {
         System.out.println();
         switch (ch) {
@@ -391,9 +443,13 @@ public class Dispatcher {
             case "9":
                 ShowAuditLogs();
                 break;
+
+            case "10":
+                PlanServiceWindows();
+                break;
         
             default:
-                System.out.println("\n❌ Enter valid Command (0-9) ❌");
+                System.out.println("\n❌ Enter valid Command (0-10) ❌");
                 break;
         }
     }

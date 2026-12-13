@@ -39,10 +39,11 @@ public class View {
             7. Show Emergency Requests
             8. Dispatch Next Request
             9. Show All Logs
+            10. Plan Service Windows
             0. Exit
             """);
 
-            System.out.print("Select a command (0-9) ▶ ");
+            System.out.print("Select a command (0-10) ▶ ");
 
             String userCommand = this.scanner.nextLine().trim();
 
