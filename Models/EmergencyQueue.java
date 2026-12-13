@@ -237,6 +237,11 @@ public class EmergencyQueue {
                 moveDown(index);
             }
         }
+
+        if (isEmpty()) {
+            GlobalData.arrivalSequenceOfEmergencyRequests = 1;
+        }
+        
         return request;
     }
 

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Scanner;
 
 import Models.RoutineQueueu.RoutineRequest;
+import Models.AuditLogger;
 import Models.Package;
 import Models.Vehicle;
 import Models.EmergencyQueue.EmergencyRequest;
@@ -138,16 +139,19 @@ public class Dispatcher {
         Package pckg = GlobalData.binarySearchTree.search(packageID);
 
         if (pckg == null) {
+            AuditLogger.Log("User entered a non-existing package ID for a routine request", false);
             System.out.println("\n❌ There Is No <Package> With This ID ❌ \n💡 [ Run Command <3. Show All Packages> To See All Packages ] 💡");
             return;
         }
         
         if (GlobalData.routineQueue.searchById(routineID) != null) {
+            AuditLogger.Log("User entered a duplicate routine request ID: " + routineID, false);
             System.out.println("\n❌ There Already Exist <Routine Request> With This ID ❌ \n💡 [ Run Command <6. Show Routine Requests> To See Existing Routine Requests ] 💡");
             return;
         }
 
         if (GlobalData.routineQueue.isPackageRequested(packageID) || GlobalData.emergencyQueue.isPackageRequested(packageID)) {
+            AuditLogger.Log("User tried to add requested package " + packageID + " to a new request", false);
             System.out.println("\n❌ <Package> is Already Requested With This ID ❌ \n💡 [ Run Command <6. Show Routine Requests> or <7. Show Emergency Requests> To See Information About Requests ] 💡");
             return;
         }
@@ -162,6 +166,8 @@ public class Dispatcher {
         }
 
         GlobalData.routineQueue.enqueue(request);
+        AuditLogger.Log("Routine request " + routineID + " added"
+                + (availabVehicle != null ? ", assigned to " + availabVehicle.getId() : ", waiting for a vehicle"), true);
         System.out.println("\n✅ Your Routine Request Has Been Added ✅");
     }
     
@@ -188,6 +194,7 @@ public class Dispatcher {
         try {
             urgency = Integer.parseInt(scanner.nextLine().trim());
         } catch (Exception e) {
+            AuditLogger.Log("Non-numeric urgency was entered", false);
             System.out.println("\n❌ The <Urgency> Must Be a Number ❌");
             return;
         }
@@ -195,21 +202,25 @@ public class Dispatcher {
         Package pckg = GlobalData.binarySearchTree.search(packageID);
 
         if (GlobalData.emergencyQueue.searchById(emergencyID) != null) {
+            AuditLogger.Log("User entered a duplicate emergency request ID: " + emergencyID, false);
             System.out.println("\n❌ There Already Exists <Emergency Request> With This ID ❌ \n💡 [ Run Command <7. Show Emergency Requests> To See Existing Emergency Requests ] 💡");
             return;
         }
 
         if (pckg == null) {
+            AuditLogger.Log("User entered a non-existing package ID for an emergency request", false);
             System.out.println("\n❌ There Is No <Package> With This ID ❌ \n💡 [ Run Command <3. Show All Packages> To See All Packages ] 💡");
             return;
         }
 
         if (urgency > 5 || urgency < 1) {
+            AuditLogger.Log("Out-of-range urgency was entered: " + urgency, false);
             System.out.println("\n❌ The <Urgency> Must Be a Number Between 1 and 5 (Both Included) ❌");
             return;
         }
 
         if (GlobalData.routineQueue.isPackageRequested(packageID) || GlobalData.emergencyQueue.isPackageRequested(packageID)) {
+            AuditLogger.Log("User tried to add requested package " + packageID + " to a new request", false);
             System.out.println("\n❌ <Package> is Already Requested With This ID ❌ \n💡 [ Run Command <6. Show Routine Requests> or <7. Show Emergency Requests> To See Information About Requests ] 💡");
             return;
         }
@@ -231,6 +242,7 @@ public class Dispatcher {
             String result = scanner.nextLine().trim().toUpperCase();
 
             if (!result.equals("Y")) {
+                AuditLogger.Log("Emergency request " + emergencyID + " discarded: no vehicle available", false);
                 System.out.println("\n🚫 Your Emergency Request Has Been Discarded 🚫");
                 return;
             }
@@ -242,6 +254,7 @@ public class Dispatcher {
         }
 
         GlobalData.emergencyQueue.enqueue(request);
+        AuditLogger.Log("Emergency request " + emergencyID + " added, assigned to " + availabVehicle.getId(), true);
         System.out.println("\n✅ Your Emergency Request Has Been Added ✅");
     }
 
@@ -253,6 +266,7 @@ public class Dispatcher {
     // 8 +
     private void DispatchNextRequest() {
         if (GlobalData.emergencyQueue.isEmpty() && GlobalData.routineQueue.isEmpty()) {
+            AuditLogger.Log("Dispatch attempted with empty queues", false);
             System.out.println("\n[ Nothing To Dispatch ]");
             return;
         }
@@ -267,6 +281,7 @@ public class Dispatcher {
             assignedVehicle.setState("available");
 
             printDispatched(request.getId(), assignedVehicle, path, distance);
+            AuditLogger.Log("Routine request " + request.getId() + " dispatched by " + assignedVehicle.getId(), true);
             // find request with pending state
             // assign to vehicle
             RoutineRequest newRequest = GlobalData.routineQueue.searchNextPendingRequest();
@@ -274,6 +289,7 @@ public class Dispatcher {
             if (newRequest != null) {
                 assignedVehicle.setState("busy");
                 newRequest.assign(assignedVehicle.getId());
+                AuditLogger.Log("Pending request " + newRequest.getId() + " assigned to " + assignedVehicle.getId(), true);
             }
 
             return;
@@ -288,12 +304,14 @@ public class Dispatcher {
         assignedVehicle.setState("available");
 
         printDispatched(request.getId(), assignedVehicle, path, distance);
+        AuditLogger.Log("Emergency request " + request.getId() + " dispatched by " + assignedVehicle.getId(), true);
 
         RoutineRequest newRequest = GlobalData.routineQueue.searchNextPendingRequest();
             
         if (newRequest != null) {
             assignedVehicle.setState("busy");
             newRequest.assign(assignedVehicle.getId());
+            AuditLogger.Log("Pending request " + newRequest.getId() + " assigned to " + assignedVehicle.getId(), true);
         }
     }
 
@@ -328,6 +346,11 @@ public class Dispatcher {
             out.println("║  " + line + " ".repeat(width - 2 - line.length()) + "║");
         }
         out.println("╚" + "═".repeat(width) + "╝");
+    }
+
+    // 9 +
+    private void ShowAuditLogs() {
+        AuditLogger.ShowAuditLogs();
     }
     
     public void HandleUserCommand(String ch) {
@@ -364,8 +387,13 @@ public class Dispatcher {
             case "8":
                 DispatchNextRequest();
                 break;
+
+            case "9":
+                ShowAuditLogs();
+                break;
         
             default:
+                System.out.println("\n❌ Enter valid Command (0-9) ❌");
                 break;
         }
     }

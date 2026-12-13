@@ -197,6 +197,10 @@ public class RoutineQueueu {
             rear = null;
         }
 
+        if (isEmpty()) {
+            GlobalData.arrivalSequenceOfRoutineRequests = 1;
+        }
+
         return request;
     }
 
