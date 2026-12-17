@@ -1,18 +1,15 @@
 package Models;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-
 public class AuditLogger {
 
     private static class LogEntry {
         private final String message;
-        private final String time;
+        private final long eventNumber;
         private final boolean success;
 
-        private LogEntry(String message, String time, boolean success) {
+        private LogEntry(String message, long eventNumber, boolean success) {
             this.message = message;
-            this.time = time;
+            this.eventNumber = eventNumber;
             this.success = success;
         }
 
@@ -20,8 +17,8 @@ public class AuditLogger {
             return this.message;
         }
 
-        public String getTime() {
-            return this.time;
+        public long getEventNumber() {
+            return this.eventNumber;
         }
 
         public boolean isSuccess() {
@@ -29,53 +26,59 @@ public class AuditLogger {
         }
     }
 
-    private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm:ss");
-    private static LogEntry[] logs = new LogEntry[10];
+    //Each node links to both its previous and next entry.
+    private static class Node {
+        private final LogEntry data;
+        private Node previous;
+        private Node next;
+
+        private Node(LogEntry data) {
+            this.data = data;
+        }
+    }
+
+    private static Node head;
+    private static Node tail;
     private static int size = 0;
+    private static long nextEventNumber = 1;
 
     public static void Log(String message, boolean success) {
-        // Double the array size when full
-        if (size == logs.length) {
-            LogEntry[] larger = new LogEntry[logs.length * 2];
-            
-            for (int i = 0; i < size; i++) {
-                larger[i] = logs[i];
-            }
-
-            logs = larger;
+        if (message == null || message.trim().isEmpty()) {
+            throw new IllegalArgumentException("Log message cannot be empty.");
         }
 
-        logs[size++] = new LogEntry(message, LocalTime.now().format(TIME_FORMAT), success);
-    }
-
-    private static int getSize() {
-        return size;
-    }
-
-    private static LogEntry getAt(int index) {
-        if (index < 0 || index >= size) {
-            throw new IllegalArgumentException("Invalid log index.");
+        //Append at the tail; existing entries are never changed or removed.
+        LogEntry entry = new LogEntry(message, nextEventNumber, success);
+        Node newNode = new Node(entry);
+        if (head == null) {
+            head = newNode;
+        } else {
+            newNode.previous = tail;
+            tail.next = newNode;
         }
-
-        return logs[index];
+        tail = newNode;
+        size++;
+        nextEventNumber++;
     }
 
     public static void ShowAuditLogs() {
-        int count = AuditLogger.getSize();
+        int count = size;
         String[] rows = new String[count];
         int succeeded = 0;
 
+        Node current = head;
         for (int i = 0; i < count; i++) {
-            AuditLogger.LogEntry log = AuditLogger.getAt(i);
+            LogEntry log = current.data;
 
             if (log.isSuccess()) {
                 succeeded++;
             }
 
-            rows[i] = String.format("%-4d│ %s │ %s │ %s", i + 1, log.getTime(), log.isSuccess() ? "✔ OK  " : "✖ FAIL", log.getMessage());
+            rows[i] = String.format("%-4d│ %s │ %s │ %s", i + 1, log.getEventNumber(), log.isSuccess() ? "✔ OK  " : "✖ FAIL", log.getMessage());
+            current = current.next;
         }
 
-        String header = String.format("%-4s│ %-8s │ %-6s │ %s", "#", "TIME", "STATUS", "DESCRIPTION");
+        String header = String.format("%-4s│ %-8s │ %-6s │ %s", "#", "EVENT", "STATUS", "DESCRIPTION");
         String footer = "Total: " + count + "   ✔ " + succeeded + "   ✖ " + (count - succeeded);
 
         String title = "═[ AUDIT LOG ]";

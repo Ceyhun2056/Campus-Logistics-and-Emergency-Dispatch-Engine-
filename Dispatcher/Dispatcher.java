@@ -260,11 +260,29 @@ public class Dispatcher {
 
             List<Integer> path = GlobalData.map.DijkstraPath(assignedVehicle.getCurrentLocation(), request.getDestination());
             Integer distance = GlobalData.map.Dijkstra(assignedVehicle.getCurrentLocation(), request.getDestination());
+
+            if (distance == -1 || path.isEmpty()) {
+                char from = (char) ('A' + assignedVehicle.getCurrentLocation());
+                char to = (char) ('A' + request.getDestination());
+                System.out.println("\n❌ Routine Request " + request.getId() + " Failed: Destination " + to + " Is Unreachable From " + from + " ❌");
+                AuditLogger.Log("Routine request " + request.getId() + " failed: destination " + to + " unreachable from " + from, false);
+
+                assignedVehicle.setState("available");
+                RoutineRequest newRequest = GlobalData.routineQueue.searchNextPendingRequest();
+                if (newRequest != null) {
+                    assignedVehicle.setState("busy");
+                    newRequest.assign(assignedVehicle.getId());
+                    AuditLogger.Log("Pending request " + newRequest.getId() + " assigned to " + assignedVehicle.getId(), true);
+                }
+                return;
+            }
+
             assignedVehicle.setCurrentLocation(request.getDestination());
             assignedVehicle.setState("available");
 
             printDispatched(request.getId(), assignedVehicle, path, distance);
             AuditLogger.Log("Routine request " + request.getId() + " dispatched by " + assignedVehicle.getId(), true);
+
             // find request with pending state
             // assign to vehicle
             RoutineRequest newRequest = GlobalData.routineQueue.searchNextPendingRequest();
@@ -283,6 +301,23 @@ public class Dispatcher {
 
         List<Integer> path = GlobalData.map.DijkstraPath(assignedVehicle.getCurrentLocation(), request.getDestination());
         Integer distance = GlobalData.map.Dijkstra(assignedVehicle.getCurrentLocation(), request.getDestination());
+
+        if (distance == -1 || path.isEmpty()) {
+            char from = (char) ('A' + assignedVehicle.getCurrentLocation());
+            char to = (char) ('A' + request.getDestination());
+            System.out.println("\n❌ Emergency Request " + request.getId() + " Failed: Destination " + to + " Is Unreachable From " + from + " ❌");
+            AuditLogger.Log("Emergency request " + request.getId() + " failed: destination " + to + " unreachable from " + from, false);
+
+            assignedVehicle.setState("available");
+            RoutineRequest newRequest = GlobalData.routineQueue.searchNextPendingRequest();
+            if (newRequest != null) {
+                assignedVehicle.setState("busy");
+                newRequest.assign(assignedVehicle.getId());
+                AuditLogger.Log("Pending request " + newRequest.getId() + " assigned to " + assignedVehicle.getId(), true);
+            }
+            return;
+        }
+
         assignedVehicle.setCurrentLocation(request.getDestination());
         assignedVehicle.setState("available");
 
@@ -390,7 +425,7 @@ public class Dispatcher {
 
             // Display the selected service windows
             System.out.println("Proposed service schedule for vehicle " + vehicle.getId() + ":");
-            
+
             for (int i = 0; i < selected.length; i++) {
                 System.out.println(selected[i].getId() + ": "+ selected[i].getStartTime() + " - " + selected[i].getEndTime());
             }

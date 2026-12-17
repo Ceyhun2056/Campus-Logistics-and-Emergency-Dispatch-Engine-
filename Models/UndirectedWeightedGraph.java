@@ -10,17 +10,29 @@ public class UndirectedWeightedGraph {
     private Integer[][] AdjacencyMatrix;
     
     public UndirectedWeightedGraph(Integer vertices) {
+        if (vertices == null || vertices <= 0) {
+            throw new IllegalArgumentException("Number of vertices must be positive.");
+        }
+
         this.Vertices = vertices;
         this.AdjacencyMatrix = new Integer[vertices][vertices];
 
         for (int i = 0; i < this.Vertices; i++) {
             for (int j = 0; j < this.Vertices; j++) {
-                this.AdjacencyMatrix[i][j] = 0;
+                //Null means no road
+                this.AdjacencyMatrix[i][j] = (i == j) ? 0 : null;
             }
         }
     }
 
     public void AddEdge(Integer from, Integer to, Integer weight) {
+        validateVertex(from);
+        validateVertex(to);
+
+        if (weight == null || weight < 0) {
+            throw new IllegalArgumentException("Road weight must be a non-negative integer.");
+        }
+        
         this.AdjacencyMatrix[from][to] = weight;
         this.AdjacencyMatrix[to][from] = weight;
     }
@@ -29,16 +41,17 @@ public class UndirectedWeightedGraph {
         return this.AdjacencyMatrix;
     }
 
-    public void PrintAdjacencyMatrix() {
-        for (int i = 0; i < this.Vertices; i++) {
-            for (int j = 0; j < this.Vertices; j++) {
-                System.out.printf("%2d ", AdjacencyMatrix[i][j]);
-            }
-            System.out.println();
+    // Validation of vertex
+    private void validateVertex(Integer vertex) {
+        if (vertex == null || vertex < 0 || vertex >= Vertices) {
+            throw new IllegalArgumentException("Vertex must be between 0 and " + (Vertices - 1) + ".");
         }
     }
 
     public Integer Dijkstra(Integer start, Integer end) {
+        validateVertex(start);
+        validateVertex(end);
+        
         Integer[] distance = new Integer[this.Vertices];
         boolean[] visited = new boolean[this.Vertices];
 
@@ -61,17 +74,24 @@ public class UndirectedWeightedGraph {
             visited[u] = true;
 
             for (int v = 0; v < this.Vertices; v++) {
-                int weight = this.AdjacencyMatrix[u][v];
-                if (!visited[v] && weight > 0 && distance[u] + weight < distance[v]) {
+                Integer weight = this.AdjacencyMatrix[u][v];
+                if (!visited[v] && weight != null && distance[u] + weight < distance[v]) {
                     distance[v] = distance[u] + weight;
                 }
             }
         }
 
-        return distance[end] == Integer.MAX_VALUE ? -1 : distance[end];
+        if (distance[end] == Integer.MAX_VALUE) {
+            return -1; //No route exists.
+        }
+
+        return distance[end];
     }
 
     public List<Integer> DijkstraPath(Integer start, Integer end) {
+        validateVertex(start);
+        validateVertex(end);
+        
         Integer[] distance = new Integer[this.Vertices];
         Integer[] parent = new Integer[this.Vertices];
         boolean[] visited = new boolean[this.Vertices];
@@ -97,8 +117,8 @@ public class UndirectedWeightedGraph {
             visited[u] = true;
 
             for (int v = 0; v < this.Vertices; v++) {
-                int weight = this.AdjacencyMatrix[u][v];
-                if (!visited[v] && weight > 0 && distance[u] + weight < distance[v]) {
+                Integer weight = this.AdjacencyMatrix[u][v];
+                if (!visited[v] && weight != null && distance[u] + weight < distance[v]) {
                     distance[v] = distance[u] + weight;
                     parent[v] = u;
                 }
